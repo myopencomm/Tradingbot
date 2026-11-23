@@ -24,6 +24,7 @@ def scan(monkeypatch):
 
     def lancer(achats=(), prevetos=(), max_ai=24):
         monkeypatch.setattr(analysis, "SCAN_MAX_AI", max_ai)
+        monkeypatch.setattr(analysis, "SCAN_FIRST_WAVE", 8)
         monkeypatch.setattr(analysis, "SMALL_GAIN_MODE", False)
         monkeypatch.setattr(analysis, "get_provider", lambda *a, **k: _IA())
         monkeypatch.setattr(analysis.portfolio, "get_cash", lambda: 1000.0)
@@ -86,6 +87,7 @@ def test_plafond_d_analyses_ia(scan):
 
 
 def test_pre_veto_resultats_et_objectif(monkeypatch):
+    monkeypatch.setattr(analysis.prices, "get_technicals", lambda t: {})
     monkeypatch.setattr(analysis.prices, "get_fundamentals", lambda t: {
         "next_earnings": "2026-11-05", "analyst_target": 50.0,
         "analyst_buy": 5, "analyst_hold": 1, "analyst_sell": 0})
@@ -94,3 +96,18 @@ def test_pre_veto_resultats_et_objectif(monkeypatch):
     assert "objectif moyen de 6 analystes" in analysis._pre_veto("XYZ", date(2026, 10, 20))
     monkeypatch.setattr(analysis.prices, "get_quote", lambda t: {"price": 45.0})
     assert analysis._pre_veto("XYZ", date(2026, 10, 20)) is None
+
+
+def test_pre_veto_garde_fous_quantitatifs(monkeypatch):
+    """23/11/2026 : RSI, MM200 et ATR excluent avant l'IA (économie CLI)."""
+    monkeypatch.setattr(analysis.prices, "get_fundamentals", lambda t: {})
+    monkeypatch.setattr(analysis.prices, "get_quote", lambda t: {"price": 10.0})
+    tech = {"rsi": 50, "above_ma200": True, "atr_pct": 2.0}
+    monkeypatch.setattr(analysis.prices, "get_technicals", lambda t: tech)
+    assert analysis._pre_veto("XYZ", date(2026, 10, 20)) is None
+    tech["atr_pct"] = 8.0
+    assert "trop volatil" in analysis._pre_veto("XYZ", date(2026, 10, 20))
+    tech.update(atr_pct=2.0, above_ma200=False)
+    assert analysis._pre_veto("XYZ", date(2026, 10, 20)) == "cours sous la MM200"
+    tech.update(above_ma200=True, rsi=analysis.RSI_HARD_MAX + 5)
+    assert "surchauffe" in analysis._pre_veto("XYZ", date(2026, 10, 20))

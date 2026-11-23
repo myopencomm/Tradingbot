@@ -169,8 +169,12 @@ _scan_lock = threading.Lock()
 # regarder les 37 autres. Désormais, tant qu'aucun ACHAT n'est trouvé, on
 # descend dans le classement, dans la limite d'un nombre d'analyses IA et
 # d'un temps (le scan US planifié a un budget de job).
-SCAN_FIRST_WAVE = int(_os.getenv("SCAN_FIRST_WAVE", "8"))
-SCAN_MAX_AI = int(_os.getenv("SCAN_MAX_AI", "48"))
+SCAN_FIRST_WAVE = int(_os.getenv("SCAN_FIRST_WAVE", "6"))
+# 23/11/2026 : 48 → 6. Une analyse IA (recherche web + graphique + verdict,
+# Opus via la CLI) coûte ≈ 1,5 % de la limite 5 h de l'abonnement ; 27 par scan
+# en prenaient ≈ 40 %. Les garde-fous quantitatifs passent désormais AVANT
+# l'IA (_pre_veto) : les 6 analyses portent sur de vrais candidats.
+SCAN_MAX_AI = int(_os.getenv("SCAN_MAX_AI", "6"))
 SCAN_TIME_BUDGET_S = int(_os.getenv("SCAN_TIME_BUDGET_S", "1560"))
 
 
@@ -179,7 +183,8 @@ def _pre_veto(ticker: str, today: date | None = None) -> str | None:
     validate_candidate, appliquées avant la recherche web et l'IA (≈ 30 s à
     4 min par titre) : un candidat qui publie dans moins de
     EARNINGS_VETO_DAYS jours, ou dont le cours dépasse l'objectif moyen des
-    analystes, serait refusé quoi qu'il arrive."""
+    analystes, ou qu'un garde-fou quantitatif (RSI, MM200, ATR) exclut, serait
+    refusé quoi qu'il arrive."""
     funds = prices.get_fundamentals(ticker) or {}
     today = today or datetime.now(PARIS).date()
     ne = funds.get("next_earnings")
@@ -190,6 +195,20 @@ def _pre_veto(ticker: str, today: date | None = None) -> str | None:
                 return f"résultats le {ne[8:10]}/{ne[5:7]} (dans {jours} j)"
         except ValueError:
             pass
+    # Garde-fous QUANTITATIFS de validate_candidate, appliqués AVANT l'IA
+    # (23/11/2026) : ils excluent le titre quel que soit le verdict de Claude,
+    # inutile de payer recherche web + graphique + verdict pour l'apprendre.
+    # Au scan US du 20/11, 20 des 27 analyses IA finissaient sur l'un d'eux
+    # (le screen en régime CORRECTION ne filtre ni l'ATR ni la MM200) —
+    # ≈ 40 % de la limite 5 h de la CLI claude par scan.
+    tech = prices.get_technicals(ticker) or {}
+    rsi, atr = tech.get("rsi"), tech.get("atr_pct")
+    if rsi is not None and rsi > RSI_HARD_MAX:
+        return f"surchauffe (RSI {rsi} > {RSI_HARD_MAX:.0f})"
+    if tech.get("above_ma200") is False:
+        return "cours sous la MM200"
+    if atr and ATR_SL_MULT * atr > MAX_SL_PCT:
+        return f"trop volatil ({ATR_SL_MULT:.0f}×ATR = {ATR_SL_MULT * atr:.1f}% > {MAX_SL_PCT:.0f}%)"
     tgt = funds.get("analyst_target")
     n_an = sum(funds.get(k, 0) or 0 for k in ("analyst_buy", "analyst_hold", "analyst_sell"))
     if tgt and n_an >= MIN_ANALYSTES_OBJECTIF:
