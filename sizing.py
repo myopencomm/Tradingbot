@@ -83,9 +83,10 @@ def compute_position_size(ticker: str, entry: float, sl: float,
 
     La perte au SL vaut RISK_PER_TRADE_PCT % du budget autonome (fractional
     Kelly conservateur), le coût est plafonné à MAX_POSITION_PCT % du budget
-    et au cash disponible. Trois réducteurs se cumulent :
+    et au cash disponible. Réducteurs :
       - série de pertes : 2 → 75%, 3 → 50%, 4+ → 35%
       - volatilité 20j > VOL_SCALE_TRIGGER × la normale annuelle → moitié
+        (avec la série de pertes : seule la plus FAIBLE des deux s'applique)
       - corrélation forte avec une position détenue → moitié, ou veto
 
     `send_fn` (passage d'ordre réel) : notifie chaque réduction appliquée.
@@ -108,20 +109,32 @@ def compute_position_size(ticker: str, entry: float, sl: float,
     budget_total = portfolio.get_autonomous_config().get("budget_total", 0.0) or available
     risk_eur = budget_total * RISK_PER_TRADE_PCT / 100
 
+    # Série de pertes et volatilité : si les deux s'appliquent, on garde la
+    # PLUS FAIBLE des deux réductions, sans les multiplier (02/12/2026).
+    # Cumulées (75 % × ½), elles ramenaient le risque à ~38 € : DLTR, validé
+    # ACHAT le 26/11, visait alors 50 € de gain, sous le seuil de 5× les frais
+    # US (88 €) — achat annulé. Même la plus forte seule (½ → 50 €) le
+    # bloquait encore ; la plus faible (75 €) le laissait passer.
     factor = lessons.size_factor()
-    if factor < 1.0:
-        risk_eur *= factor
-        n = (f"série de {lessons.loss_streak()} perte(s) → risque réduit à "
-             f"{int(factor * 100)}%")
-        notes.append(n)
-        _say(f"🛡️ {n} ({risk_eur:.0f}€ max au SL) sur {ticker}.")
-
     vol_r = (prices.get_technicals(ticker) or {}).get("vol_ratio_20_250")
-    if vol_r and vol_r > VOL_SCALE_TRIGGER:
-        risk_eur *= 0.5
-        n = f"volatilité 20j à {vol_r:.1f}× la normale → risque ÷2"
-        notes.append(n)
-        _say(f"🌊 {ticker} : {n} ({risk_eur:.0f}€ max au SL).")
+    vol_factor = 0.5 if (vol_r and vol_r > VOL_SCALE_TRIGGER) else 1.0
+    actifs = [f for f in (factor, vol_factor) if f < 1.0]
+    if actifs:
+        retenu = max(actifs)
+        autre = (f" (volatilité 20j à {vol_r:.1f}× la normale aussi — non cumulée)"
+                 if len(actifs) == 2 and retenu == factor else
+                 f" (série de {lessons.loss_streak()} perte(s) aussi — non cumulée)"
+                 if len(actifs) == 2 else "")
+        risk_eur *= retenu
+        if retenu == factor and factor < 1.0:
+            n = (f"série de {lessons.loss_streak()} perte(s) → risque réduit à "
+                 f"{int(factor * 100)}%{autre}")
+            notes.append(n)
+            _say(f"🛡️ {n} ({risk_eur:.0f}€ max au SL) sur {ticker}.")
+        else:
+            n = f"volatilité 20j à {vol_r:.1f}× la normale → risque ÷2{autre}"
+            notes.append(n)
+            _say(f"🌊 {ticker} : {n} ({risk_eur:.0f}€ max au SL).")
 
     held = [v.get("ticker", "") for v in portfolio.get_managed_positions().values()
             if v.get("ticker")]
