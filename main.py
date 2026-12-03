@@ -187,6 +187,13 @@ def _pronostics_resultats():
         resolus = earnings_bets.resoudre()
         if resolus:
             telegram_bot.send(earnings_bets.texte_resolus(resolus))
+        # Mode silencieux : les pronostics en cours sont encore vérifiés (sans
+        # IA), mais plus aucun nouveau n'est noté — l'essai ne sert à rien tant
+        # qu'il n'est pas prouvé (51,5 % de justes sur 33 au 03/12/2026).
+        import tg as _tg
+        if _tg.silencieux():
+            print(f"[silencieux] pronostics : {len(resolus)} vérifié(s), aucun nouveau")
+            return
         held = [c["ticker"] for c in portfolio.load().get("positions", {}).values()]
         reg = prices.get_market_regime()
         univ, pre, names = analysis.world_scan_universe()

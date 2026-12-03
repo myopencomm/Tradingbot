@@ -970,6 +970,16 @@ def morning_briefing(send_fn) -> None:
         if auto_block:
             print(f"[briefing] recherche de candidats sautée — {auto_block}")
 
+        # Mode silencieux (03/12/2026) : seule la chasse aux ACHATS est une
+        # décision. Le verdict par position n'est qu'un message (aucune vente
+        # n'en découle — les ventes viennent des stops et de la réanalyse) :
+        # sans achat possible, le briefing ne tourne pas du tout.
+        import tg as _tg
+        muet = _tg.silencieux()
+        if muet and not hunt:
+            print("[silencieux] briefing sauté — aucun achat possible")
+            return
+
         # ── Passe 1 : analyse portefeuille (+ candidats si achat possible) ───
         if hunt:
             catalysts = research.market_catalysts()
@@ -991,6 +1001,17 @@ Et APRÈS cette ligne uniquement, identifie 6 à 10 tickers CANDIDATS de deux ty
             why = auto_block or f"Cash {cash}€ insuffisant pour nouvelles positions"
             opps_mission = ""
 
+        mission_positions = (
+            "N'analyse PAS les positions détenues : aucune ligne sur elles."
+            if muet else
+            """Pour CHAQUE position active, écris UNE seule ligne, exactement :
+TICKER : VERDICT — justification de 14 mots MAXIMUM
+VERDICT vaut MAINTENIR, SURVEILLER, ALLEGER ou VENDRE.
+La justification dit ce qui CHANGE la décision (niveau franchi, catalyseur,
+rupture de tendance), jamais le rappel du cours, du PRU ou des seuils : ils
+sont déjà sous les yeux du lecteur.
+N'écris RIEN d'autre : ni titre de section, ni synthèse, ni conseil général,
+ni ligne sur les positions HOLD.""")
         macro_ctx = _macro_context() if hunt else ""
         prompt1 = f"""{TRADER_SYSTEM}
 {FORMAT_TELEGRAM}
@@ -1008,14 +1029,7 @@ CONTEXTE MARCHÉ
 {f"CATALYSEURS — TOUS MARCHÉS{chr(10)}{catalysts}" if catalysts else ""}
 
 MISSION
-Pour CHAQUE position active, écris UNE seule ligne, exactement :
-TICKER : VERDICT — justification de 14 mots MAXIMUM
-VERDICT vaut MAINTENIR, SURVEILLER, ALLEGER ou VENDRE.
-La justification dit ce qui CHANGE la décision (niveau franchi, catalyseur,
-rupture de tendance), jamais le rappel du cours, du PRU ou des seuils : ils
-sont déjà sous les yeux du lecteur.
-N'écris RIEN d'autre : ni titre de section, ni synthèse, ni conseil général,
-ni ligne sur les positions HOLD.{opps_mission}"""
+{mission_positions}{opps_mission}"""
 
         pass1 = _strip_markdown(ai.complete(prompt1, max_tokens=600))
 
@@ -1130,6 +1144,8 @@ ni ligne sur les positions HOLD.{opps_mission}"""
         _pos = portfolio.load().get("positions", {})
         try:
             import verdicts
+            if muet:
+                raise RuntimeError("mode silencieux — pas de verdicts par position")
             verdicts.enregistrer(lignes, _pos)
             affichees = []
             for l in lignes:

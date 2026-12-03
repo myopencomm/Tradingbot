@@ -307,8 +307,9 @@ reponses arrivent normalement pendant
 
 Economie : les analyses IA qui ne
 servent qu'a t'ecrire (commentaire des
-positions, swap du lundi, revue des SL,
-alertes news) ne tournent plus du tout.
+positions, briefing, swap du lundi,
+revue des SL, alertes news, pronostics)
+ne tournent plus du tout.
 
 /silence off → tous les messages
 /silence     → etat actuel
