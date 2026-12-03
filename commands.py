@@ -96,8 +96,7 @@ ALL = [
     Command("nav", "cmd_nav", "Croissance de l'investissement (valeur de la part)",
             "portefeuille", usage="[depot|retrait MONTANT]",
             help="croissance en % de l'investissement, base 100",
-            extra=("   apres un virement : /nav depot 1000 (ou /nav retrait 500)\n"
-                   "   sinon le versement serait compte comme une performance",)),
+            extra=("   apres un virement : /nav depot 1000 (sinon compte comme gain)",)),
 
     # ── Positions ──
     Command("add", "cmd_add", "Acheter (deduit le cash) — TICKER QTE PRU SL TP", "positions",
@@ -182,6 +181,9 @@ ALL = [
             playwright=True),
     Command("annuler_bd", "cmd_annuler_bd", "Annuler un ordre en cours sur BD — /annuler_bd TICKER",
             "playwright", usage="TICKER", help="annule un ordre en cours sur BD", playwright=True),
+    Command("silence", "cmd_silence", "Mode silencieux : seulement les erreurs",
+            "portefeuille", usage="[on|off]",
+            help="seules les erreurs"),
     Command("mode", "cmd_mode", "Etat connexion BD", "playwright",
             help="etat connexion  |  /disconnect — repasser Classic"),
     Command("disconnect", "cmd_disconnect", "Repasser en mode Classic"),

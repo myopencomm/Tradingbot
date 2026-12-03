@@ -293,6 +293,21 @@ qu'on garde des annees, hors trading.
   /hold          → liste les HOLD
   /hold TICKER off → remet en gestion
 ===== PAGE =====
+Fonctions avancees — Mode silencieux
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+/silence on  → le bot travaille seul
+(achats, ventes, scans, protections)
+et ne t'ecrit plus que les ERREURS,
+en une ligne, une meme erreur au plus
+toutes les 6 h.
+
+Quand tu tapes une commande, ses
+reponses arrivent normalement pendant
+20 min (ex. /status, /connect).
+
+/silence off → tous les messages
+/silence     → etat actuel
+===== PAGE =====
 Fonctions avancees — Dashboard
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 /dashboard → graphique P&L cumule +

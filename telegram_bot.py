@@ -1224,6 +1224,24 @@ def cmd_tuto(args, cid):
     send("\n".join(menu).rstrip(), cid)
 
 
+def cmd_silence(args, cid):
+    """/silence [on|off] — mode silencieux : le bot travaille seul et ne
+    signale que les erreurs, en une ligne."""
+    a = (args[0].lower() if args else "")
+    if a in ("on", "off"):
+        tg.set_silent(a == "on")
+    if tg.is_silent():
+        send("🔕 Mode silencieux ACTIF.\n"
+             "Le bot travaille seul : achats, ventes, scans et protections continuent.\n"
+             "Tu ne reçois plus que les erreurs, en une ligne (une même erreur au plus "
+             "toutes les 6 h).\n"
+             "Quand tu écris une commande, ses réponses te parviennent pendant 20 min.\n"
+             "/silence off pour tout réactiver.", cid)
+    else:
+        send("🔔 Mode silencieux désactivé : tous les messages sont de retour.\n"
+             "/silence on pour ne recevoir que les erreurs.", cid)
+
+
 def cmd_mode(args, cid):
     mode = bot_mode.get_mode()
     if mode == bot_mode.BotMode.PLAYWRIGHT:
@@ -2524,6 +2542,7 @@ def _handle_message(message: dict):
         print(f"[SECURITY] message ignoré d'un chat non autorisé : {cid}")
         return
 
+    tg.note_user_activity()     # mode silencieux : ses réponses passent
     text = (message.get("text") or "").strip()
     doc = message.get("document")
     photo = message.get("photo")

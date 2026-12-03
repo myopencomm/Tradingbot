@@ -36,6 +36,7 @@ env/
 
 # Mode Playwright — état + captures d'exploration (données perso)
 bot_state.json
+silence.json
 .playwright-mcp/
 bd_*.png
 *.png
