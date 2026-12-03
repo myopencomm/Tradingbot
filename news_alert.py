@@ -185,6 +185,12 @@ def news_alert_cycle(send_fn, verbose: bool = False) -> int:
     """Un passage : news négatives puis résultats imminents. Retourne le
     nombre d'alertes envoyées. `verbose` (commande /news) rend compte de
     chaque position, même quand il n'y a rien."""
+    import tg as _tg
+    if not verbose and _tg.silencieux():
+        # Alerte seule, jamais de vente : en mode silencieux elle ne serait
+        # pas lue — on n'appelle pas Jev pour rien.
+        print("[silencieux] alerte news sautée")
+        return 0
     state = _load_state()
     seen, earnings_done = state.setdefault("seen", {}), state.setdefault("earnings", {})
     positions = _positions()

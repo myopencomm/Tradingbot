@@ -119,6 +119,9 @@ def _coupe_circuit_reseau(monkeypatch):
     # Telegram : neutralisé À LA SOURCE, sans même tenter le POST. Un test qui
     # veut observer les messages remplace `telegram_bot.send` de son côté ;
     # ici on garantit seulement que rien ne PART.
+    # Mode silencieux : l'état réel (silence.json) ne doit pas changer le
+    # comportement testé — les tests du mode silencieux le règlent eux-mêmes.
+    monkeypatch.setattr(tg, "is_silent", lambda: False)
     envoyes: list[str] = []
     monkeypatch.setattr(tg, "send", lambda text, chat_id=None: envoyes.append(text) or True)
     monkeypatch.setattr(tg, "send_photo", lambda *a, **k: True)

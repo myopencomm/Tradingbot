@@ -3,8 +3,7 @@ import tg
 
 
 def _setup(monkeypatch, tmp_path, silent=True, actif_il_y_a=10_000):
-    monkeypatch.setattr(tg, "_SILENCE_PATH", tmp_path / "silence.json")
-    tg.set_silent(silent)
+    monkeypatch.setattr(tg, "is_silent", lambda: silent)
     monkeypatch.setattr(tg, "_derniere_activite", tg.time.time() - actif_il_y_a)
     monkeypatch.setattr(tg, "_erreurs_envoyees", {})
     envoyes = []
@@ -49,3 +48,15 @@ def test_etapes_totp_pas_des_erreurs():
     assert not tg.est_erreur("Formulaire TOTP détecté (0 spinbuttons, 6 inputs num).")
     assert tg.est_erreur("Code TOTP Bourse Direct ?")
     assert not tg.est_erreur("🔮 Pronostics de résultats vérifiés\n2 échecs")
+
+
+def test_taches_message_seul_sautees(monkeypatch, tmp_path):
+    """Les tâches qui ne produisent qu'un message ne tournent pas du tout."""
+    import analysis, news_alert
+    _setup(monkeypatch, tmp_path)
+    appels = []
+    monkeypatch.setattr(analysis, "get_provider", lambda *a, **k: appels.append(1))
+    analysis.weekly_swap_analysis(lambda t: appels.append(t))
+    analysis.monthly_breach_review(lambda t: appels.append(t))
+    assert news_alert.news_alert_cycle(lambda t: appels.append(t)) == 0
+    assert appels == []

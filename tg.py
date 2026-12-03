@@ -88,6 +88,15 @@ def _en_conversation() -> bool:
     return time.time() - _derniere_activite < SILENCE_FENETRE_S
 
 
+def silencieux() -> bool:
+    """Vrai quand un message non-erreur serait tu. Les tâches qui n'existent
+    QUE pour produire un message (commentaires IA, bilans, alertes) s'en
+    servent pour ne pas tourner du tout — économie de tokens, pas seulement
+    de notifications (03/12/2026). Une commande tapée par l'utilisateur ouvre
+    la fenêtre de conversation : elle reçoit alors tout, IA comprise."""
+    return is_silent() and not _en_conversation()
+
+
 def est_erreur(text: str) -> bool:
     # Seul le DÉBUT du message compte : un bilan qui cite un « échec » plus
     # bas (pronostics, réanalyse) n'est pas une erreur du bot.

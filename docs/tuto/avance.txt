@@ -305,6 +305,11 @@ Quand tu tapes une commande, ses
 reponses arrivent normalement pendant
 20 min (ex. /status, /connect).
 
+Economie : les analyses IA qui ne
+servent qu'a t'ecrire (commentaire des
+positions, swap du lundi, revue des SL,
+alertes news) ne tournent plus du tout.
+
 /silence off → tous les messages
 /silence     → etat actuel
 ===== PAGE =====

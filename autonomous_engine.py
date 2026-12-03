@@ -523,7 +523,8 @@ def _place_order(ticker: str, entry: float, sl: float, tp: float,
             protection_ids=children,
         )
 
-        blurb = _deal_summary(ticker, reason)
+        import tg as _tg
+        blurb = "" if _tg.silencieux() else _deal_summary(ticker, reason)
         blurb_block = f"\n\n💡 EN BREF\n{blurb}" if blurb else ""
         send_fn(
             f"✅ ORDRE AUTONOME PLACÉ SUR BD\n"

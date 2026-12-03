@@ -1171,6 +1171,10 @@ ni ligne sur les positions HOLD.{opps_mission}"""
 
 def monthly_breach_review(send_fn) -> None:
     """Revue mensuelle (1er du mois) des positions dont le SL est dépassé."""
+    import tg as _tg
+    if _tg.silencieux():        # message seul, aucune action : pas d'IA
+        print(f"[silencieux] monthly_breach_review sautée")
+        return
     data = portfolio.load()
     positions = data.get("positions", {})
     breach = {k: v for k, v in positions.items()
@@ -1258,6 +1262,10 @@ def _fetch_candidate_prices(tickers: list[str]) -> str:
 def weekly_swap_analysis(send_fn) -> None:
     """Analyse hebdomadaire en 2 étapes : d'abord identification des tickers candidats,
     puis fetch des cours réels avant de générer l'analyse complète avec les vrais prix."""
+    import tg as _tg
+    if _tg.silencieux():        # message seul, aucune action : pas d'IA
+        print(f"[silencieux] weekly_swap_analysis sautée")
+        return
     print(f"[{datetime.now(PARIS).strftime('%Y-%m-%d %H:%M:%S')}] Analyse swap hebdo...")
     try:
         ai = get_provider()
@@ -1956,7 +1964,9 @@ CONTEXTE MARCHÉ
 RÉGIME : CRISE (VIX > 40). Aucun nouveau trade.
 TÂCHE : Pour chaque position, évalue le risque de poursuite de la baisse.
 Donner : MAINTENIR / RÉDUIRE EXPOSITION / VENDRE — raison en 5 mots."""
-            portf_summary = _strip_markdown(ai.complete(portf_prompt, max_tokens=600))
+            import tg as _tg
+            portf_summary = ("(mode silencieux)" if _tg.silencieux() else
+                             _strip_markdown(ai.complete(portf_prompt, max_tokens=600)))
             send_fn(
                 f"⛔ SCAN SUSPENDU — RÉGIME CRISE\n\n"
                 f"Nouveau trade impossible en panique de marché (VIX > 40).\n"
@@ -2009,7 +2019,11 @@ MAINTENIR / SURVEILLER / VENDRE + raison en 5 mots max."""
         # décision. Haiku avait conseillé de vendre BTSG le jour même où Opus
         # en avait validé l'achat — un modèle plus léger ne doit pas contredire
         # le jugement du modèle qui a pris la position.
-        portfolio_summary = _strip_markdown(ai.complete(portf_prompt, max_tokens=600))
+        # Mode silencieux : ce commentaire n'est qu'un message (aucune
+        # décision n'en dépend) — on n'appelle pas l'IA pour le taire ensuite.
+        import tg as _tg
+        portfolio_summary = ("(mode silencieux)" if _tg.silencieux() else
+                             _strip_markdown(ai.complete(portf_prompt, max_tokens=600)))
 
         # ── Étape 2 : validation IA des top candidats filtrés ────────────────
         # Par vagues : le top SCAN_FIRST_WAVE, puis — tant qu'aucun ACHAT —
