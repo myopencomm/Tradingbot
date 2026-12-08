@@ -573,6 +573,7 @@ def run_entry_cycle(send_fn) -> None:
         return
     if not bot_mode.is_playwright() or not playwright_session.is_connected():
         print("[Auto] Playwright non connecté — entrée impossible")
+        playwright_session.alerter_si_deconnecte()
         return
 
     if not _entry_lock.acquire(blocking=False):

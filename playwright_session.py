@@ -133,10 +133,46 @@ def is_connected() -> bool:
         return _running and _connected_at is not None
 
 
+# Alerte « session non connectée » : au plus une toutes les 4 h, remise à zéro
+# à chaque connexion. Sans elle, une session perdue (redémarrage du bot,
+# expiration) ne laissait qu'une ligne de log : 2 jours sans achat possible
+# en mode silencieux, début décembre 2026.
+ALERTE_DECO_INTERVALLE_S = 4 * 3600
+_derniere_alerte_deco: float = 0.0
+
+
+def alerter_si_deconnecte(send=None) -> bool:
+    """Prévient sur Telegram si le bot est en mode Playwright sans session BD.
+    Renvoie True si une alerte est partie. Passe le filtre du mode silencieux
+    (« non connect » est un mot d'erreur)."""
+    global _derniere_alerte_deco
+    try:
+        import bot_mode
+        if not bot_mode.is_playwright():
+            return False          # mode Classic choisi : rien à signaler
+    except Exception:
+        pass
+    if is_connected():
+        return False
+    if time.time() - _derniere_alerte_deco < ALERTE_DECO_INTERVALLE_S:
+        return False
+    _derniere_alerte_deco = time.time()
+    if send is None:
+        from tg import send
+    try:
+        send("🔌 Session Bourse Direct non connectée : le bot ne peut ni "
+             "acheter ni poser de stop.\n/connect")
+        return True
+    except Exception as e:
+        print(f"[Playwright] alerte déconnexion : {e}")
+        return False
+
+
 def mark_connected():
-    global _connected_at, _keepalive_thread
+    global _connected_at, _keepalive_thread, _derniere_alerte_deco
     with _lock:
         _connected_at = datetime.now()
+    _derniere_alerte_deco = 0.0
     # Démarre le keepalive si ce n'est pas déjà le cas
     with _lock:
         if _keepalive_thread is None or not _keepalive_thread.is_alive():

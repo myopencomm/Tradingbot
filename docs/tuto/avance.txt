@@ -311,6 +311,11 @@ positions, briefing, swap du lundi,
 revue des SL, alertes news, pronostics)
 ne tournent plus du tout.
 
+Session Bourse Direct perdue : tu
+recois toujours "🔌 Session ... non
+connectee — /connect" (au plus toutes
+les 4 h), meme en silencieux.
+
 /silence off → tous les messages
 /silence     → etat actuel
 ===== PAGE =====

@@ -258,6 +258,7 @@ def _hourly_bd_sync():
     import bot_mode
     import playwright_session
     if not (bot_mode.is_playwright() and playwright_session.is_connected()):
+        playwright_session.alerter_si_deconnecte(telegram_bot.send)
         return
     import sync_engine
     try:
